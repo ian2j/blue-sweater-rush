@@ -66,7 +66,7 @@ button:focus-visible{outline:3px solid #fff}
     <span>Racks left <b id="left">28</b></span>
     <span>Elf <b id="elf">ready</b></span>
     <span>Best <b id="best">–</b></span>
-    <button class="alt" id="sound">Sound on</button>
+    <button class="alt" id="sound">Sound off</button>
   </div>
 </header>
 <div id="stage">
@@ -199,7 +199,7 @@ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   treeBox={minX:Math.min(...t.map(c=>c.x)),maxX:Math.max(...t.map(c=>c.x)),minY:Math.min(...t.map(c=>c.y)),maxY:Math.max(...t.map(c=>c.y))};
 }
 
-let G=null,P=null,npcs=[],uid=0,started=false,soundOn=true,songT=null,ac=null,lastT=performance.now(),clockT=0;
+let G=null,P=null,npcs=[],uid=0,started=false,soundOn=false,songT=null,ac=null,lastT=performance.now(),clockT=0;
 const held={},occMap=new Map(),snow=[],fx=[];
 let best=null;
 try{best=parseFloat(localStorage.getItem('blueSweaterBest'))||null}catch(e){}
