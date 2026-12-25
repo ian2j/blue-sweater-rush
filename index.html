@@ -34,7 +34,27 @@ button:focus-visible{outline:3px solid #fff}
 #touch .pad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px}
 #touch .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #touch button{touch-action:none;user-select:none}
-@media (pointer:coarse){#touch{display:flex}}
+.tip{display:none;text-align:center;color:var(--muted);font-size:.95rem;margin:6px 0}
+@media (pointer:coarse){#touch{display:flex}.tip{display:block}.help{display:none}}
+@media (max-width:600px){
+  main{padding:8px}
+  h1{font-size:1.2rem}
+  #stats{font-size:.85rem;gap:4px 10px}
+  #stats button{padding:6px 10px;font-size:.85rem}
+  #msg{font-size:1rem;margin:6px 0 4px}
+  #rivals{grid-template-columns:1fr 1fr;gap:6px}
+  .rival{padding:6px 8px}
+  .rival b{font-size:.95rem}
+  .rival small{font-size:.8rem}
+  #touch{align-items:stretch;gap:10px;margin-top:6px}
+  #touch .pad{grid-template-columns:repeat(3,68px);grid-template-rows:repeat(2,68px);gap:6px}
+  #touch .pad button{font-size:1.6rem;padding:0}
+  #touch .acts{flex:1;flex-direction:column;flex-wrap:nowrap;justify-content:center}
+  #touch .acts button{font-size:1.1rem;padding:14px 8px}
+  #card{padding:16px 14px}
+  #card h2{font-size:1.25rem}
+  #card button{padding:12px 14px;font-size:1rem}
+}
 </style>
 </head>
 <body>
@@ -56,6 +76,7 @@ button:focus-visible{outline:3px solid #fff}
   </div>
 </div>
 <p id="msg"></p>
+<p class="tip">Tap the store to walk. Tap a rack to search it. Tap a till to pay.</p>
 <section id="rivals"></section>
 <div id="touch">
   <div class="pad">
@@ -113,6 +134,26 @@ const BEAT=0.2;
 
 const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d');
+let S=1,dpr=1,cssW=864,cssH=540,camX=0,camY=0;
+function resize(){
+  dpr=window.devicePixelRatio||1;
+  cssW=Math.min(cv.parentElement.clientWidth,900);
+  const phone=cssW<600;
+  S=phone?cssW/(9*TS):cssW/(W*TS);
+  cssH=phone?Math.min(cssW*1.1,innerHeight*0.6):H*TS*S;
+  cv.style.width=cssW+'px';
+  cv.style.height=cssH+'px';
+  cv.width=Math.round(cssW*dpr);
+  cv.height=Math.round(cssH*dpr);
+}
+function updateCamera(){
+  const vw=cssW/S,vh=cssH/S,mw=W*TS,mh=H*TS;
+  const tx=P?(P.x+0.5)*TS:mw/2,ty=P?(P.y+0.5)*TS:mh/2;
+  const gx=vw>=mw?(mw-vw)/2:Math.min(Math.max(tx-vw/2,0),mw-vw);
+  const gy=vh>=mh?(mh-vh)/2:Math.min(Math.max(ty-vh/2,0),mh-vh);
+  camX+=(gx-camX)*0.2;
+  camY+=(gy-camY)*0.2;
+}
 
 const walk=new Uint8Array(N),tillAt=new Uint8Array(N),adjTill=new Uint8Array(N);
 const rackAt=new Int16Array(N).fill(-1);
@@ -393,7 +434,7 @@ function arriveRoute(){
 function tapTo(clientX,clientY){
   if(!G||G.mode!=='playing'||P.state!=='idle')return;
   const r=cv.getBoundingClientRect();
-  const tx=Math.floor((clientX-r.left)/r.width*W),ty=Math.floor((clientY-r.top)/r.height*H);
+  const tx=Math.floor((camX+(clientX-r.left)/S)/TS),ty=Math.floor((camY+(clientY-r.top)/S)/TS);
   if(tx<0||ty<0||tx>=W||ty>=H)return;
   const i=ty*W+tx;
   let goal,intent=null;
@@ -685,7 +726,10 @@ function drawActor(a,t){
 }
 
 function draw(t){
-  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle='#10291c';
+  ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(S*dpr,0,0,S*dpr,-camX*S*dpr,-camY*S*dpr);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const ch=MAP[y][x],px=x*TS,py=y*TS;
     if(ch==='#'){
@@ -736,6 +780,7 @@ function loop(now){
   lastT=now;clockT+=dt;
   if(G&&G.mode==='playing')step(dt);
   if(G){updateHUD()}
+  updateCamera();
   draw(clockT);
   requestAnimationFrame(loop);
 }
@@ -770,6 +815,8 @@ document.querySelectorAll('[data-a]').forEach(b=>{
 cv.addEventListener('pointerdown',e=>{e.preventDefault();tapTo(e.clientX,e.clientY)});
 $('sound').onclick=toggleSound;
 updateBestLabel();
+resize();
+addEventListener('resize',resize);
 reset('normal');
 showOverlay('Blue Sweater Rush',
   'Christmas Eve, and the department store has one Blue Christmas Sweater left. It is hidden somewhere on the racks. Search the racks, grab it and get to the till before the other shoppers do.<br><br>Pick a difficulty to start.',
